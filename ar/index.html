@@ -32,7 +32,7 @@
 <style>
 :root{
   --fond:#060a13; --fond2:#0b1220; --carte:#0f1828; --trait:rgba(255,255,255,.09);
-  --texte:#eef2f8; --doux:#9aa7bd; --pale:#6b788e;
+  --texte:#eef2f8; --doux:#9aa7bd; --pale:#748198;
   --bleu:#4a8fe0; --bleu2:#7db4ff; --accent:#ff5a3c;
   --r:22px; --max:1200px;
   --titre:"Space Grotesk",system-ui,sans-serif; --corps:"Inter",system-ui,sans-serif;
@@ -84,11 +84,13 @@ h1,h2,h3{font-family:var(--titre);font-weight:600;letter-spacing:-.02em;line-hei
   linear-gradient(180deg,rgba(6,10,19,.55) 0%,rgba(6,10,19,0) 30%,rgba(6,10,19,.25) 55%,var(--fond) 100%),
   radial-gradient(120% 80% at 0% 100%,rgba(6,10,19,.9),transparent 60%),
   linear-gradient(90deg,rgba(6,10,19,.82) 0%,rgba(6,10,19,.45) 45%,transparent 75%)}
-.hero .enveloppe{position:relative;z-index:2;padding-bottom:clamp(60px,10vh,120px)}
-.hero h1{font-size:clamp(44px,8.4vw,112px);max-width:12ch;margin:22px 0 24px}
+.hero .enveloppe{position:relative;z-index:2;padding-top:96px;padding-bottom:clamp(60px,10vh,120px)}
+.hero h1{font-size:clamp(44px,min(8.4vw,14vh),112px);max-width:12ch;margin:22px 0 24px}
 .hero h1 em{font-style:normal;background:linear-gradient(90deg,#ff7a45,#ffb347 35%,#7db4ff 70%,#9b8cff);-webkit-background-clip:text;background-clip:text;color:transparent}
 .hero p{font-size:clamp(17px,1.8vw,21px);color:#c7d0de;max-width:48ch;margin-bottom:34px}
 .hero .actions{display:flex;gap:14px;flex-wrap:wrap}
+@media (max-height:760px){.hero h1{margin:14px 0 16px}.hero p{margin-bottom:24px}.hero .enveloppe{padding-top:88px;padding-bottom:40px}}
+@media (max-height:700px){.hero h1{font-size:clamp(44px,min(8.4vw,11.5vh),112px)}}
 .badge-maroc{display:inline-flex;align-items:center;gap:10px;padding:8px 14px 8px 8px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(8px);font-size:13px;color:#dbe3ef}
 .badge-maroc b{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#c1272d;color:#fff;font-size:12px}
 .defile-bas{position:absolute;z-index:2;right:32px;bottom:40px;font-size:12px;letter-spacing:.2em;color:var(--doux);writing-mode:vertical-rl;display:flex;align-items:center;gap:12px}
