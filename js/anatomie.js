@@ -267,10 +267,15 @@ const chargerRobot = () => new GLTFLoader().load(new URL('../media/3d/robot-pale
     for (const o of dest.children.filter(o => o.isMesh)) { dest.remove(o); o.geometry.dispose(); }
     for (const p of pieces) { p.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); dest.add(p); }
   }
-  // logo AEM sur le flasque boulonné de l'épaule ; il tourne avec le bras
+  // logo AEM des deux côtés du bras ; il tourne avec lui
   const t = new THREE.TextureLoader().load(new URL('../media/logo-aem-robot.png', import.meta.url).href); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-  const logo = new THREE.Mesh(new THREE.PlaneGeometry(0.37, 0.37), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
-  logo.position.z = 0.2585; logo.receiveShadow = true; robot.epaule.add(logo);
+  const encre = new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const poser = g => { const m = new THREE.Mesh(g, encre); m.receiveShadow = true; robot.epaule.add(m); };
+  poser(new THREE.PlaneGeometry(0.37, 0.37).translate(0, 0, 0.2585));      // flasque boulonné de l'épaule
+  // côté moteur, le flasque est occupé : le logo va sur le flanc du bras, dont il épouse la pente et le bombé
+  const gF = new THREE.PlaneGeometry(0.285, 0.285, 16, 1).rotateY(Math.PI).translate(0, 0.6, 0), pF = gF.attributes.position;
+  for (let k = 0; k < pF.count; k++) pF.setZ(k, -0.0245 - 0.1635 * (pF.getY(k) - 0.4) + 0.013 * Math.pow(Math.abs(pF.getX(k)) / 0.12, 3));
+  gF.computeVertexNormals(); poser(gF);
 }, undefined, () => {});
 // 0,8 Mo : téléchargé seulement quand le visiteur approche de la simulation
 const guetRobot = new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) { guetRobot.disconnect(); chargerRobot(); } }, { rootMargin: '1500px' });
