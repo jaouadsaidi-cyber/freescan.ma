@@ -13,6 +13,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const section = document.getElementById('anatomie');
 const canvas = document.getElementById('scene3d');
@@ -254,6 +255,21 @@ const robot = { base: new THREE.Group(), tourelle: new THREE.Group(), epaule: ne
   for (const z of [-0.22, 0.22]) boite(0.6, 0.12, 0.03, M.noir, 0, -0.37, z, R.pince, 0.01);
   R.prise = caisse(R.pince, vracMat); R.prise.position.set(0, -0.72, 0);
 }
+// robot détaillé (dessiné par nous, sans texture) : mêmes articulations et mêmes cotes. Ses pièces remplacent les volumes simples
+// ci-dessus dès qu'elles sont chargées ; si le fichier manque ou échoue, le robot simple reste en place.
+const chargerRobot = () => new GLTFLoader().load(new URL('../media/3d/robot-palettiseur-v5.glb', import.meta.url).href, ({ scene: g }) => {
+  const G = { Robot_base: robot.base, Robot_tourelle: robot.tourelle, Robot_epaule: robot.epaule, Robot_coude: robot.coude, Robot_poignet: robot.poignet, Robot_prehenseur: robot.pince };
+  // pièces de chaque groupe, sans le groupe articulé suivant (une pièce à plusieurs matériaux arrive sous forme de groupe de maillages)
+  const lots = Object.entries(G).map(([nom, dest]) => [dest, (g.getObjectByName(nom)?.children ?? []).filter(o => !(o.name in G))]);
+  if (lots.some(([, pieces]) => !pieces.length)) return;
+  for (const [dest, pieces] of lots) {
+    for (const o of dest.children.filter(o => o.isMesh)) { dest.remove(o); o.geometry.dispose(); }
+    for (const p of pieces) { p.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); dest.add(p); }
+  }
+}, undefined, () => {});
+// 0,8 Mo : téléchargé seulement quand le visiteur approche de la simulation
+const guetRobot = new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) { guetRobot.disconnect(); chargerRobot(); } }, { rootMargin: '1500px' });
+guetRobot.observe(section);
 const L1 = 1.5, L2 = 1.35;
 function poserRobot(cible) {
   const R = robot, b = R.base.position;
