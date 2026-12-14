@@ -267,6 +267,10 @@ const chargerRobot = () => new GLTFLoader().load(new URL('../media/3d/robot-pale
     for (const o of dest.children.filter(o => o.isMesh)) { dest.remove(o); o.geometry.dispose(); }
     for (const p of pieces) { p.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); dest.add(p); }
   }
+  // logo AEM sur le flasque boulonné de l'épaule ; il tourne avec le bras
+  const t = new THREE.TextureLoader().load(new URL('../media/logo-aem-robot.png', import.meta.url).href); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const logo = new THREE.Mesh(new THREE.PlaneGeometry(0.37, 0.37), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  logo.position.z = 0.2585; logo.receiveShadow = true; robot.epaule.add(logo);
 }, undefined, () => {});
 // 0,8 Mo : téléchargé seulement quand le visiteur approche de la simulation
 const guetRobot = new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) { guetRobot.disconnect(); chargerRobot(); } }, { rootMargin: '1500px' });
