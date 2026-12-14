@@ -772,9 +772,10 @@ function souffler(x, z) {
 }
 
 // ---------- étapes : caméra et repères ----------
+// gauche : place occupée à gauche de l'axe de visée (tangente de l'angle), pour les étapes à dégager du panneau de texte
 const ETAPES = [
   { pos: [9.5, 7.5, 12.5], vise: [-1.5, 1.0, 0] },
-  { pos: [-13.9, 4.6, 3.6], vise: [-9.5, 1.1, -1.7], ancre: [-10.6, 2.0, 0.6] },
+  { pos: [-13.9, 4.6, 3.6], vise: [-9.5, 1.1, -1.7], ancre: [-10.6, 2.0, 0.6], gauche: 0.242 },
   { pos: [-6.9, 2.4, 3.6], vise: [-7.5, 1.0, 0], ancre: [-7.3, 1.05, 0.5] },
   { pos: [-6.15, 2.3, 1.55], vise: [-4.45, 1.1, -0.2], ancre: [-4.6, 1.37, 0] },
   { pos: [-3.75, 1.78, 0.95], vise: [-2.75, 1.2, -0.05], ancre: [-3.1, 1.25, 0.09] },
@@ -786,6 +787,7 @@ const ETAPES = [
 ];
 const camPos = new THREE.Vector3(), camVise = new THREE.Vector3();
 let actif = -1, avance = 0, visible = false;
+let decal = 0;          // glissement de l'image vers la droite, en pixels (écrans larges seulement)
 let vueForcee = null;   // vue imposée par le crochet de contrôle (captures)
 
 function majCamera(dt) {
@@ -798,12 +800,22 @@ function majCamera(dt) {
   const k = 1 - Math.pow(0.0015, dt);
   camPos.lerp(p, k); camVise.lerp(v, k); camera.position.copy(camPos); camera.lookAt(camVise);
   if (vueForcee) { camera.position.fromArray(vueForcee.pos); camera.up.fromArray(vueForcee.haut || [0, 1, 0]); camera.lookAt(new THREE.Vector3().fromArray(vueForcee.vise)); camera.up.set(0, 1, 0); }
+  decal += (THREE.MathUtils.lerp(glissement(A), glissement(B), e) - decal) * k;
+  if (decal > 0.5 && !vueForcee) camera.setViewOffset(canvas.clientWidth, canvas.clientHeight, -decal, 0, canvas.clientWidth, canvas.clientHeight);
+  else if (camera.view && camera.view.enabled) camera.clearViewOffset();
   const a = Math.round(s);
   if (a !== actif) {
     actif = a;
     cartes.forEach((c, j) => c.classList.toggle('active', j === a));
     sommaire.forEach((b, j) => b.classList.toggle('active', j === a));
   }
+}
+// glissement qui amène le bord gauche du sujet juste à droite du panneau ; nul si le panneau est en bas (téléphone) ou ne gêne pas
+const panneau = section.querySelector('.cartes3d');
+function glissement(E) {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  if (!E.gauche || innerWidth <= 900) return 0;
+  return Math.max(0, panneau.getBoundingClientRect().right + 24 + E.gauche * h / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) - w / 2);
 }
 const proj = new THREE.Vector3();
 function majEtiquette() {
