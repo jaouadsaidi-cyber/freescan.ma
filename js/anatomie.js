@@ -1,6 +1,6 @@
 // Freescan tomate cerise — la ligne pièce par pièce, en 3D temps réel (three.js).
 // Calquée sur la machine réelle : élévateur à tasseaux, aligneur à trois étages (diviseurs inox), 8 lignes = 8 chaînes
-// de godets bleus (rouleaux de rotation), tunnel de vision, stations ST1–ST10 à tapis transversaux (sortie d'un seul côté), caisses.
+// de godets bleus (rouleaux de rotation), tunnel de vision, stations ST1–ST16 à tapis transversaux (sortie d'un seul côté), caisses.
 // La caméra suit le défilement de la section #anatomie.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -68,7 +68,7 @@ cle.shadow.mapSize.set(leger ? 1024 : 4096, leger ? 1024 : 4096);
 Object.assign(cle.shadow.camera, { left: -18, right: 16, top: 9, bottom: -9, near: 1, far: 34 });
 cle.shadow.bias = -0.0003; cle.shadow.radius = 4;
 scene.add(cle);
-for (const [x, z, w] of [[-2, -4.2, 26], [-2, 4.2, 26]]) {
+for (const [x, z, w] of [[0.2, -4.2, 31], [0.2, 4.2, 31]]) {
   const r = new THREE.RectAreaLight('#3f8cff', 0.7, w, 0.6); r.position.set(x, 3.4, z); r.lookAt(x, 1, 0); scene.add(r);
 }
 const contre = new THREE.DirectionalLight('#5aa2ff', 1.1); contre.position.set(-8, 5, -10); scene.add(contre);
@@ -93,7 +93,7 @@ const M = {
   accent: new THREE.MeshPhysicalMaterial({ color: '#ff5a3c', roughness: 0.35, clearcoat: 0.8 }),
   led: new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#e6f3ff', emissiveIntensity: 1.2 }),
   ledBleue: new THREE.MeshStandardMaterial({ color: '#7db4ff', emissive: '#4f9bff', emissiveIntensity: 2.4 }),
-  tube: new THREE.MeshPhysicalMaterial({ color: '#2b8cff', roughness: 0.3, clearcoat: 1, transmission: 0.2 }),
+  tube: new THREE.MeshPhysicalMaterial({ color: '#2b8cff', roughness: 0.3, clearcoat: 1 }),   // sans « transmission » : elle ferait redessiner toute la scène
   inoxPoli: new THREE.MeshPhysicalMaterial({ color: '#e4e9ef', metalness: 1, roughness: 0.34, envMapIntensity: 1.7 }),
 };
 
@@ -122,11 +122,12 @@ const NB = 8, PAS_Z = 0.17;
 const VOIES = Array.from({ length: NB }, (_, i) => (i - (NB - 1) / 2) * PAS_Z);
 const X_ELEV_BAS = -9.0, X_ELEV_HAUT = -5.9;
 const X_ALIGN_FIN = -3.3;                       // début des chaînes de godets, juste avant le coffret électrique
-const X_FIN = 9.4;
+const NB_ST = 16, X_ST1 = 2.2, PAS_ST = 0.72;       // stations de sortie
+const X_FIN = X_ST1 + NB_ST * PAS_ST;            // bout de la ligne
 const PAS = 0.08;                               // pas des godets
 const X_TUNNEL = -2.1, LONG_TUNNEL = 4.6;
 const X_HOTTE = 0.3, LONG_HOTTE = 2.6;
-const STATIONS = Array.from({ length: 10 }, (_, i) => 2.2 + i * 0.72); // ST par côté
+const STATIONS = Array.from({ length: NB_ST }, (_, i) => X_ST1 + i * PAS_ST);
 const LARG = NB * PAS_Z + 0.24;
 // aligneur : trois tapis en cascade, chacun plus rapide que le précédent (vitesses rapportées à celle des chaînes)
 const X_ETAGES = [X_ELEV_HAUT, -5.02, -4.14, X_ALIGN_FIN];
@@ -161,8 +162,8 @@ voile.rotation.x = -Math.PI / 2; voile.position.y = 0.002; voile.receiveShadow =
   const d = g.createRadialGradient(128, 128, 0, 128, 128, 128); d.addColorStop(0, 'rgba(90,140,255,0.35)'); d.addColorStop(0.6, 'rgba(40,70,140,0.12)'); d.addColorStop(1, 'rgba(0,0,0,0)');
   g.fillStyle = d; g.fillRect(0, 0, 256, 256);
   const t = new THREE.CanvasTexture(c);
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(34, 12), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-  m.rotation.x = -Math.PI / 2; m.position.set(-2, 0.004, 0); scene.add(m);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(40, 12), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  m.rotation.x = -Math.PI / 2; m.position.set(0.5, 0.004, 0); scene.add(m);
 }
 // ---------- châssis principal et goulottes inox ----------
 const chassis = new THREE.Group(); scene.add(chassis);
@@ -430,7 +431,7 @@ const diaboloGeo = (() => {
     .map(([r, y]) => new THREE.Vector2(r, y));
   const parts = [];
   for (const z of [-0.042, 0.042]) {
-    const d = new THREE.LatheGeometry(prof, 22); d.rotateX(Math.PI / 2); d.translate(0, 0, z); parts.push(d);
+    const d = new THREE.LatheGeometry(prof, leger ? 14 : 22); d.rotateX(Math.PI / 2); d.translate(0, 0, z); parts.push(d);
     const cour = new THREE.CylinderGeometry(0.03, 0.03, 0.007, 18); cour.rotateX(Math.PI / 2); cour.translate(0, 0, z - Math.sign(z) * 0.028); parts.push(cour);
   }
   const axe = new THREE.CylinderGeometry(0.006, 0.006, 0.15, 10); axe.rotateX(Math.PI / 2); parts.push(axe);
@@ -452,7 +453,7 @@ for (const z of VOIES) boite(L, 0.02, 0.05, M.inoxSombre, xm, Y - 0.025, z, grou
 // ---------- 5. coffret électrique, cellule de vision, cellule spectrale (dans cet ordre) ----------
 // d'après les photos : la cellule est posée en travers de la ligne et déborde largement de la chaîne des deux côtés ;
 // ses faces hexagonales sont sur les côtés de la ligne (plus hautes que larges : dessus étroit, longs chanfreins en toit,
-// côtés droits, bas légèrement rentrant, chevrons dans le sens du défilement) ; les grands flancs, en amont et en aval,
+// côtés droits, bas légèrement rentrant) ; les grands flancs, en amont et en aval,
 // portent deux panneaux à grenouillères, le logo, et des poignées sur le chanfrein ; cellule spectrale juste après
 const H_VISION = 1.85;
 const LONG_SPECTRAL = 1.6, X_SPECTRAL = -0.5 + LONG_SPECTRAL / 2;
@@ -489,19 +490,6 @@ function geoCaisson() {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.computeVertexNormals(); return g;
 }
-function chevrons(sens) {
-  const c = document.createElement('canvas'); c.width = 512; c.height = 160; const g = c.getContext('2d');
-  g.fillStyle = '#2f4fae'; g.fillRect(0, 0, 512, 160);
-  g.fillStyle = '#e9eef8';
-  for (let i = 0; i < 3; i++) {
-    const x0 = 120 + i * 95;
-    g.beginPath();
-    if (sens > 0) { g.moveTo(x0, 40); g.lineTo(x0 + 34, 40); g.lineTo(x0 + 74, 80); g.lineTo(x0 + 34, 120); g.lineTo(x0, 120); g.lineTo(x0 + 40, 80); }
-    else { g.moveTo(x0 + 74, 40); g.lineTo(x0 + 40, 40); g.lineTo(x0, 80); g.lineTo(x0 + 40, 120); g.lineTo(x0 + 74, 120); g.lineTo(x0 + 34, 80); }
-    g.closePath(); g.fill();
-  }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-}
 {
   const capot = new THREE.Mesh(geoCaisson(), new THREE.MeshPhysicalMaterial({ color: '#dfe5ec', metalness: 0.8, roughness: 0.3, side: THREE.DoubleSide, flatShading: true }));
   capot.position.y = yV; capot.castShadow = true; capot.receiveShadow = true; vision.add(capot);
@@ -519,12 +507,10 @@ function chevrons(sens) {
     const logo = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.33), new THREE.MeshStandardMaterial({ map: logoTex, transparent: true, roughness: 0.5, metalness: 0.2 }));
     logo.position.set(-PV.lt / 2, yV + PV.h3 - 0.24, s2 * (PV.zm + 0.012)); logo.rotation.y = s2 > 0 ? 0 : Math.PI; vision.add(logo);
   }
-  // faces hexagonales, sur les côtés de la ligne : logo en haut, bandeau à chevrons dans le sens du défilement en bas
+  // faces hexagonales, sur les côtés de la ligne : logo en haut
   for (const sx of [-1, 1]) {
     const logoBout = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.4), new THREE.MeshStandardMaterial({ map: logoTex, transparent: true, roughness: 0.5 }));
     logoBout.position.set(sx * (PV.lt + 0.012), yV + (PV.h2 + PV.h3) / 2 + 0.05, 0); logoBout.rotation.y = sx * Math.PI / 2; vision.add(logoBout);
-    const bandeau = new THREE.Mesh(new THREE.PlaneGeometry(2 * PV.zb - 0.06, PV.h2 - 0.12), new THREE.MeshStandardMaterial({ map: chevrons(sx < 0 ? 1 : -1), roughness: 0.45 }));
-    bandeau.position.set(sx * (PV.lb + 0.01), yV + PV.h2 / 2, 0); bandeau.rotation.y = sx * Math.PI / 2; vision.add(bandeau);
   }
   const fente = boite(LARG - 0.2, 0.01, 2 * PV.zb - 0.25, M.led, 0, yV - 0.004, 0, vision, 0.004); fente.castShadow = false;
 }
@@ -628,7 +614,10 @@ for (const x of STATIONS) {
 const groupeBacs = new THREE.Group(); scene.add(groupeBacs);
 for (const z of [Z_BAC, Z_VIDE]) {
   boite(STATIONS.at(-1) - STATIONS[0] + 1.2, 0.05, 0.62, M.inox, (STATIONS[0] + STATIONS.at(-1)) / 2, 0.27, z, groupeBacs);
-  for (let x = STATIONS[0] - 0.5; x <= STATIONS.at(-1) + 0.5; x += 0.14) { const r = cylindre(0.025, 0.58, M.bleu, groupeBacs, 12); r.rotation.x = Math.PI / 2; r.position.set(x, 0.3, z); }
+  // rouleaux dessinés en une seule fois (un maillage par rouleau ralentissait la scène)
+  const nRl = Math.floor((STATIONS.at(-1) - STATIONS[0] + 1) / 0.14) + 1, rl = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.025, 0.025, 0.58, 12).rotateX(Math.PI / 2), M.bleu, nRl);
+  for (let k = 0; k < nRl; k++) rl.setMatrixAt(k, new THREE.Matrix4().makeTranslation(STATIONS[0] - 0.5 + k * 0.14, 0.3, z));
+  rl.castShadow = rl.receiveShadow = true; groupeBacs.add(rl);
   for (let x = STATIONS[0] - 0.5; x <= STATIONS.at(-1) + 0.6; x += 1.4) boite(0.06, 0.26, 0.06, M.inox, x, 0.13, z, groupeBacs);
 }
 
@@ -636,7 +625,7 @@ for (const z of [Z_BAC, Z_VIDE]) {
 const COULEURS = ['#c8150f', '#dd2a14', '#ee5a1c', '#f08a2a', '#9aa83a'];   // de très mûre à tournante
 const MAX = 5200;
 const fruitMat = new THREE.MeshPhysicalMaterial({ roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.25 });
-const fruits = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 22, 16), fruitMat, MAX);
+const fruits = new THREE.InstancedMesh(new THREE.SphereGeometry(1, leger ? 16 : 22, leger ? 12 : 16), fruitMat, MAX);
 fruits.frustumCulled = false; fruits.castShadow = true; fruits.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
 scene.add(fruits);
 const pedoncule = new THREE.InstancedMesh(new THREE.ConeGeometry(0.35, 0.25, 5), new THREE.MeshStandardMaterial({ color: '#3f7a2a', roughness: 0.6 }), MAX);
@@ -650,6 +639,7 @@ let distance = 0, dernier = -1;
 const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p3 = new THREE.Vector3(), e3 = new THREE.Vector3(), eul = new THREE.Euler(), col = new THREE.Color();
 const mP = new THREE.Matrix4(), off = new THREE.Vector3();
 
+const SORTIES = [[0, 4], [4, 4], [8, 3], [11, 3], [14, 2]];   // par classe : première station, nombre de stations (NB_ST au total)
 function xSlot(n) { return xReel(X_ELEV_BAS + (distance - n * PAS)); }
 function creer(n, v) {
   if (Math.random() < 0.1) return;
@@ -657,8 +647,8 @@ function creer(n, v) {
   if (!p) { if (pool.length >= MAX) return; p = {}; pool.push(p); }
   const classe = Math.random() < 0.07 ? 4 : Math.floor(Math.random() * 4);
   const cote = v < NB / 2 ? -1 : 1;
-  // classe -> stations de ce côté (2 à 3 stations par classe), quelques retours en bout de ligne
-  let st = Math.min(9, classe * 2 + (Math.random() < 0.5 ? 0 : 1) + (classe === 4 ? 1 : 0));
+  // une caisse ne reçoit qu'une seule classe : stations voisines par classe, et quelques retours en bout de ligne
+  const [s0, ns] = SORTIES[classe]; let st = s0 + Math.floor(Math.random() * ns);
   if (Math.random() < 0.03) st = -1;
   // en vrac : chaque tomate reste dans la bande de sa ligne, de part et d'autre du milieu en alternance
   // (deux voisines d'une même ligne ne se chevauchent pas quand le premier étage les tasse)
@@ -774,7 +764,7 @@ function souffler(x, z) {
 // ---------- étapes : caméra et repères ----------
 // gauche : place occupée à gauche de l'axe de visée (tangente de l'angle), pour les étapes à dégager du panneau de texte
 const ETAPES = [
-  { pos: [9.5, 7.5, 12.5], vise: [-1.5, 1.0, 0] },
+  { pos: [20.0, 10.0, 15.5], vise: [2.5, -0.5, 2.0] },   // toute la ligne, hors du panneau de texte
   { pos: [-13.9, 4.6, 3.6], vise: [-9.5, 1.1, -1.7], ancre: [-10.6, 2.0, 0.6], gauche: 0.242 },
   { pos: [-6.9, 2.4, 3.6], vise: [-7.5, 1.0, 0], ancre: [-7.3, 1.05, 0.5] },
   { pos: [-6.15, 2.3, 1.55], vise: [-4.45, 1.1, -0.2], ancre: [-4.6, 1.37, 0] },
@@ -916,7 +906,7 @@ function avancer(dt) {
   composer.render();
 }
 // ligne déjà en production à l'arrivée
-for (let k = 0; k < 1300; k++) { distance += VITESSE / 30; majFruits(1 / 30, k / 30); }
+for (let k = 0; k < 780; k++) { distance += VITESSE / 15; majFruits(1 / 15, k / 15); }
 for (const p of pool) if (p.etat === 'caisse') p.t = Math.random() * 10;
 
 function image() { requestAnimationFrame(image); const dt = Math.min(0.05, horloge.getDelta()); if (visible) avancer(dt); }
